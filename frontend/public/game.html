@@ -12,6 +12,7 @@
         <a class="brand" href="games.html">FairLine</a>
         <a href="games.html">Games</a>
         <a href="picks.html">My picks</a>
+        <a href="performance.html">Performance</a>
         <span id="login-status"></span>
     </nav>
 
@@ -30,6 +31,7 @@
         let game = null;
         let loggedIn = false;
         let message = null; // { ok, text }
+        let calc = { bankroll: "", risk: "moderate", result: null, error: "" }; // stake calculator (US-07)
 
         const pct = (p) => (p == null ? "—" : (p * 100).toFixed(1) + "%");
         const signedPct = (p) => (p == null ? "—" : (p > 0 ? "+" : "") + (p * 100).toFixed(1) + "%");
@@ -85,10 +87,43 @@
                     ${message ? `<p class="message ${message.ok ? "ok" : "bad"}">${esc(message.text)}</p>` : ""}`;
             }
 
+            // US-07 stake calculator: needs odds and a real model prediction
+            let stakeBox = '<div class="empty">Stake not available</div>';
+            if (m && g.home_win_prob != null) {
+                const r = calc.result;
+                let out = "";
+                if (calc.error) {
+                    out = `<p class="message bad">${esc(calc.error)}</p>`;
+                } else if (r) {
+                    const best = r.best ? r[r.best] : null;
+                    out = best
+                        ? `<p class="stake-result">Suggested stake: <b>$${best.stake.toFixed(2)}</b> on ${esc(teamName(best.team))}
+                           (${(best.bankroll_share * 100).toFixed(1)}% of your bankroll)</p>`
+                        : `<p class="stake-result">Suggested stake: <b>$0.00</b>. The model doesn't see an edge on either team.</p>`;
+                    out += `<p class="small"><b>${esc(r.note)}</b></p>`;
+                }
+                const risks = ["conservative", "moderate", "aggressive"];
+                stakeBox = `
+                    <div class="calc">
+                        <label>Bankroll ($)
+                            <input id="bankroll" type="number" min="0" step="0.01" placeholder="e.g. 1000" value="${esc(calc.bankroll)}">
+                        </label>
+                        <label>Risk level
+                            <select id="risk">
+                                ${risks.map((x) => `<option value="${x}" ${calc.risk === x ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}
+                            </select>
+                        </label>
+                        <button id="calculate">Calculate</button>
+                    </div>
+                    ${out}`;
+            }
+
             document.getElementById("game").innerHTML = `
                 <h1>${esc(teamName(g.away_team))} @ ${esc(teamName(g.home_team))}</h1>
                 <p class="small">${formatKickoff(g.kickoff)} · Season ${g.season} · Week ${g.week}</p>
                 ${table}
+                <h2>Stake calculator</h2>
+                ${stakeBox}
                 <h2>Save a pick</h2>
                 ${picks}`;
         }
@@ -113,7 +148,24 @@
             render();
         }
 
+        // US-07: ask the backend for the suggested stake
+        async function calculateStake() {
+            calc.bankroll = document.getElementById("bankroll").value;
+            calc.risk = document.getElementById("risk").value;
+            calc.result = null;
+            calc.error = "";
+            if (!(Number(calc.bankroll) > 0)) {
+                calc.error = "Enter a bankroll greater than 0";
+                return render();
+            }
+            const res = await api(`/games/${game.game_id}/stake?bankroll=${encodeURIComponent(calc.bankroll)}&risk=${encodeURIComponent(calc.risk)}`);
+            if (res.ok) calc.result = res.data;
+            else calc.error = res.data?.error || "Could not calculate a stake";
+            render();
+        }
+
         document.getElementById("game").addEventListener("click", (event) => {
+            if (event.target.id === "calculate") return calculateStake();
             const button = event.target.closest("button[data-team]");
             if (button) savePick(button.dataset.team);
         });

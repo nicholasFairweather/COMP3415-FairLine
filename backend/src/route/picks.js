@@ -1,6 +1,7 @@
 import express from "express";
 import pool from "../db/pool.js";
 import { requireLogin } from "../middleware/auth.js";
+import { gradePicks, summarize } from "../utils/performance.js";
 
 const router = express.Router();
 router.use(requireLogin);
@@ -61,8 +62,10 @@ router.post("/", async (req, res) => {
     }
 });
 
-// GET /api/picks (US-06) - the logged-in user's picks, newest game first
+// GET /api/picks (US-06) - the logged-in user's picks, newest game first.
+// Picks on finished games are graded first, so they show as won, lost or push (US-08).
 router.get("/", async (req, res) => {
+    await gradePicks();
     const result = await pool.query(
         `SELECT p.pick_id, p.game_id, p.team_picked, p.odds_at_pick, p.stake, p.status,
                 p.created_at, p.updated_at,
@@ -75,6 +78,16 @@ router.get("/", async (req, res) => {
         [req.user.userId]
     );
     res.json(result.rows);
+});
+
+// GET /api/picks/stats (US-08) - record, accuracy and simulated ROI from graded picks
+router.get("/stats", async (req, res) => {
+    await gradePicks();
+    const result = await pool.query(
+        "SELECT status, odds_at_pick, stake FROM picks WHERE user_id = $1",
+        [req.user.userId]
+    );
+    res.json(summarize(result.rows));
 });
 
 // Finds a pick owned by the logged-in user, or null

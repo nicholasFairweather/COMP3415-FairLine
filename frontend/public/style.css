@@ -188,3 +188,61 @@ button:hover {
 .matchup a {
     color: inherit;
 }
+
+
+
+/* Performance page (US-08) */
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.tile {
+    padding: 16px;
+    border: 1px solid #dde0e6;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.tile-label {
+    color: #5f6673;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.tile-value {
+    margin: 6px 0 4px;
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.tile-value.good {
+    color: #1e7b34;
+}
+
+.tile-value.bad {
+    color: #b42318;
+}
+
+
+.calc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 8px 0 10px;
+}
+
+.calc label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.stake-result {
+    margin: 6px 0 2px;
+    font-size: 16px;
+}

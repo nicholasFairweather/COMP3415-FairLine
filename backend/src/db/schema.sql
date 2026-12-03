@@ -24,11 +24,15 @@ CREATE TABLE IF NOT EXISTS picks(
     team_picked VARCHAR(100) NOT NULL,
     odds_at_pick INTEGER,
     stake NUMERIC(10, 2) CHECK (stake IS NULL OR stake > 0),
-    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'won', 'lost')),
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'won', 'lost', 'push')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (user_id, game_id)
 );
+
+-- US-08: allow 'push' (a tie) as a pick result on databases created before it existed
+ALTER TABLE picks DROP CONSTRAINT IF EXISTS picks_status_check;
+ALTER TABLE picks ADD CONSTRAINT picks_status_check CHECK (status IN ('pending', 'won', 'lost', 'push'));
 
 CREATE TABLE IF NOT EXISTS odds(
     odds_id SERIAL PRIMARY KEY,

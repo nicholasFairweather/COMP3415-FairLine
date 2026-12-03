@@ -49,3 +49,20 @@ export function marketSummary(homeOdds, awayOdds, homeModelProb) {
         away: side(awayOdds, fair.away, hasModel ? 1 - homeModelProb : null),
     };
 }
+
+
+
+// Fraction of full Kelly used for each risk level
+export const RISK_FRACTION = { conservative: 0.25, moderate: 0.5, aggressive: 1 };
+
+// Share of the bankroll to bet: (b*p - q) / b, scaled by the risk fraction. 0 when there is no edge.
+export function kellyFraction(modelProb, odds, fraction = 1) {
+    const b = americanToDecimal(odds) - 1;
+    const full = (b * modelProb - (1 - modelProb)) / b;
+    return Math.max(0, full) * fraction;
+}
+
+// Suggested stake in dollars, rounded to cents
+export function suggestedStake(bankroll, modelProb, odds, risk) {
+    return Math.round(bankroll * kellyFraction(modelProb, odds, RISK_FRACTION[risk]) * 100) / 100;
+}
