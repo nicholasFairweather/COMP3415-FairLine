@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>FairLine - Admin: data pipeline</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <nav>
+        <a class="brand" href="games.html">FairLine</a>
+        <a href="games.html">Games</a>
+        <a href="picks.html">My picks</a>
+        <a href="performance.html">Performance</a>
+        <span id="login-status"></span>
+    </nav>
+
+    <main>
+        <h1>Data pipeline</h1>
+        <div id="admin">Loading…</div>
+    </main>
+
+    <script src="common.js"></script>
+    <script>
+        let runs = [];
+        let model = null;
+        let retrainState = { busy: false, error: null, log: null };
+
+        const fmtTime = (t) => (t ? new Date(t).toLocaleString() : "—");
+        const num = (x, places) => (x == null ? "—" : Number(x).toFixed(places));
+        const pct = (x) => (x == null ? "—" : (x * 100).toFixed(1) + "%");
+
+        function duration(run) {
+            if (!run.finished_at) return "—";
+            const s = Math.round((new Date(run.finished_at) - new Date(run.started_at)) / 1000);
+            return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+        }
+
+        function render() {
+            const m = model?.metrics;
+            const modelBox = m
+                ? `<table class="stats">
+                       <tr><th>Model version</th><td>${esc(m.version)}</td></tr>
+                       <tr><th>Log loss <span class="small">(coin flip: 0.6931, lower is better)</span></th><td>${num(m.log_loss, 4)}</td></tr>
+                       <tr><th>Brier score <span class="small">(coin flip: 0.2500, lower is better)</span></th><td>${num(m.brier, 4)}</td></tr>
+                       <tr><th>Accuracy</th><td>${pct(m.accuracy)}</td></tr>
+                       <tr><th>Trained</th><td>${fmtTime(model.finished_at)}</td></tr>
+                   </table>`
+                : '<div class="empty">The model hasn\'t been retrained from this page yet.</div>';
+
+            let retrainMsg = "";
+            if (retrainState.busy) retrainMsg = '<p class="small">Retraining… this can take a minute.</p>';
+            if (retrainState.error) {
+                retrainMsg = `<p class="message bad">${esc(retrainState.error)}</p>` +
+                    (retrainState.log ? `<details><summary>Log</summary><pre class="log">${esc(retrainState.log)}</pre></details>` : "");
+            }
+
+            const rows = runs.map((r) => `
+                <tr class="${r.needs_review ? "review" : ""}">
+                    <td>${fmtTime(r.started_at)}</td>
+                    <td>${esc(r.source)}</td>
+                    <td>
+                        <span class="status ${esc(r.status)}">${esc(r.status)}</span>
+                        ${r.needs_review ? '<span class="needs-review">Needs review</span>' : ""}
+                    </td>
+                    <td>${duration(r)}</td>
+                    <td><details><summary>View log</summary><pre class="log">${esc(r.log || "(empty)")}</pre></details></td>
+                </tr>`).join("");
+
+            document.getElementById("admin").innerHTML = `
+                <h2>Model</h2>
+                ${modelBox}
+                <div class="actions">
+                    <button id="retrain" ${retrainState.busy ? "disabled" : ""}>
+                        ${retrainState.busy ? "Retraining…" : "Retrain model"}
+                    </button>
+                </div>
+                ${retrainMsg}
+
+                <h2>Pipeline runs</h2>
+                ${runs.length
+                    ? `<table class="stats runs">
+                           <tr><th>Started</th><th>Step</th><th>Status</th><th>Took</th><th>Log</th></tr>
+                           ${rows}
+                       </table>`
+                    : '<div class="empty">No pipeline runs yet. Run <code>python -m src.pipeline</code> in the ml folder.</div>'}`;
+        }
+
+        async function load() {
+            const [runsRes, modelRes] = await Promise.all([api("/admin/runs"), api("/admin/model")]);
+            if (runsRes.status === 403) {
+                document.getElementById("admin").innerHTML = '<div class="empty"><b>403 Access denied</b></div>';
+                return false;
+            }
+            if (runsRes.status === 401) {
+                localStorage.removeItem("token");
+                location.href = "/";
+                return false;
+            }
+            runs = runsRes.ok ? runsRes.data : [];
+            model = modelRes.ok ? modelRes.data : null;
+            return true;
+        }
+
+        // US-09: retrain the model and show the new metrics
+        async function retrain() {
+            retrainState = { busy: true, error: null, log: null };
+            render();
+            const res = await api("/admin/retrain", "POST");
+            retrainState = res.ok
+                ? { busy: false, error: null, log: null }
+                : { busy: false, error: res.data?.error || "Retrain failed", log: res.data?.log || null };
+            await load();
+            render();
+        }
+
+        document.getElementById("admin").addEventListener("click", (event) => {
+            if (event.target.id === "retrain") retrain();
+        });
+
+        async function start() {
+            const loggedIn = await showLoginStatus();
+            if (!loggedIn) {
+                location.href = "/";
+                return;
+            }
+            if (await load()) render();
+        }
+
+        start();
+    </script>
+</body>
+
+</html>

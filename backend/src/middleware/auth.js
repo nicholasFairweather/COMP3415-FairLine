@@ -26,3 +26,14 @@ export function requireLogin(req, res, next) {
         res.status(401).json({ error: "You must be logged in" });
     }
 }
+
+
+
+
+// Use after requireLogin. Anyone who isn't an admin gets 403 (NFR-06, US-09).
+export function requireAdmin(req, res, next) {
+    if (req.user?.role !== "admin") {
+        return res.status(403).json({ error: "403 Access denied" });
+    }
+    next();
+}

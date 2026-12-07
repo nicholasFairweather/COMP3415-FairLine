@@ -3,6 +3,7 @@ import cors from "cors";
 import router from "./route/route.js";
 import authRouter from "./route/auth.js";
 import picksRouter from "./route/picks.js";
+import adminRouter from "./route/admin.js";
 
 const app = express();
 
@@ -12,6 +13,7 @@ app.use(express.static("../frontend/public"));
 app.use("/api/games", router);
 app.use("/api/auth", authRouter);
 app.use("/api/picks", picksRouter);
+app.use("/api/admin", adminRouter);
 
 // Any error thrown in a route ends up here (Express 5 forwards async errors automatically)
 app.use((err, req, res, next) => {

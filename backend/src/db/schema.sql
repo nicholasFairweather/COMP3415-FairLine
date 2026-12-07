@@ -54,3 +54,17 @@ CREATE TABLE IF NOT EXISTS predictions(
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (game_id, model_version)
 );
+
+
+
+-- US-09: one row per pipeline run (load_games, fetch_odds, retrain), written by ml/src/pipeline.py
+CREATE TABLE IF NOT EXISTS ingestion_runs(
+    run_id SERIAL PRIMARY KEY,
+    source VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'success', 'failed', 'incomplete')),
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    finished_at TIMESTAMPTZ,
+    log TEXT NOT NULL DEFAULT '',
+    metrics JSONB
+);
+CREATE INDEX IF NOT EXISTS idx_ingestion_runs_started ON ingestion_runs (started_at DESC);

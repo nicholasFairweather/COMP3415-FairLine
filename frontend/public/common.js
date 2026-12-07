@@ -55,7 +55,8 @@ async function showLoginStatus() {
         box.innerHTML = '<a href="/">Log in</a>';
         return false;
     }
-    box.innerHTML = 'Logged in · <a href="#" id="logout-link">Log out</a>';
+    const adminLink = me.data.role === "admin" ? '<a href="admin.html">Admin</a> · ' : "";
+    box.innerHTML = 'Logged in · ' + adminLink + '<a href="#" id="logout-link">Log out</a>';
     document.getElementById("logout-link").onclick = (event) => {
         event.preventDefault();
         localStorage.removeItem("token");

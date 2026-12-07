@@ -246,3 +246,46 @@ button:hover {
     margin: 6px 0 2px;
     font-size: 16px;
 }
+
+
+
+
+/* Admin pipeline page (US-09) */
+.runs th,
+.runs td {
+    text-align: left;
+    vertical-align: top;
+}
+
+.runs tr.review td {
+    background: #fdf1f0;
+}
+
+.needs-review {
+    margin-left: 6px;
+    color: #b42318;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.status.success {
+    background: #d3f0da;
+}
+
+.status.failed,
+.status.incomplete {
+    background: #f9d7d4;
+}
+
+.log {
+    max-height: 260px;
+    max-width: 520px;
+    overflow: auto;
+    margin: 6px 0 0;
+    padding: 8px;
+    background: #1d2129;
+    color: #e8eaef;
+    border-radius: 6px;
+    font-size: 11px;
+    white-space: pre;
+}
