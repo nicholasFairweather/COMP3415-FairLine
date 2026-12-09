@@ -10,6 +10,8 @@ const app = express();
 app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 app.use(express.static("public"));
+app.use(express.static("public"));
+app.get("/", (req, res) => res.redirect("/index.html"));
 app.use("/api/games", router);
 app.use("/api/auth", authRouter);
 app.use("/api/picks", picksRouter);
