@@ -2,6 +2,10 @@ Project Title: FairLine
 
 **Live site:** https://comp-3415-fair-line.vercel.app
 
+Here is a test admin account: 
+      Email: prof.demo@fairline.ca
+      Password: FairLineDemo2026 
+
 Team Members: Owen Moreau, Nicholas Fairweather, Daniel Kaci.
 
 Project Description: A web-based sports betting predictor that uses historical and live game data to predict outcomes and aids the user with bets. 
