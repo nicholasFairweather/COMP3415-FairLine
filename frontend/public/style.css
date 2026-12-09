@@ -1002,3 +1002,25 @@ button:hover {
         font-size: 28px;
     }
 }
+
+
+/* Details button on each game card */
+.app-page .details-link {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 6px 14px;
+    border: 1px solid #d6e2f3;
+    border-radius: 999px;
+    background: #f1f6fd;
+    color: #1c5bb3;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: 150ms ease;
+}
+
+.app-page .details-link:hover {
+    border-color: #89a8d1;
+    background: #e4eefb;
+    transform: translateY(-1px);
+}

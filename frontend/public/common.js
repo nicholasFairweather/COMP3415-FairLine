@@ -57,7 +57,7 @@ async function showLoginStatus() {
     }
     const hasAdminNav = Boolean(document.querySelector('nav a[href="admin.html"]'));
     const adminLink = me.data.role === "admin" && !hasAdminNav ? '<a href="admin.html">Admin</a> · ' : "";
-    box.innerHTML = 'Logged in · ' + adminLink + '<a href="#" id="logout-link">Log out</a>';
+    box.innerHTML = adminLink + '<a href="#" id="logout-link">Log out</a>';
     document.getElementById("logout-link").onclick = (event) => {
         event.preventDefault();
         localStorage.removeItem("token");

@@ -75,11 +75,10 @@
         }
 
         function modelLine(g) {
-            const details = `<a href="game.html?id=${g.game_id}">Details</a>`;
-            if (g.home_win_prob == null) return `Model prediction not available · ${details}`;
+            if (g.home_win_prob == null) return "Model prediction not available";
             const home = g.home_win_prob >= 0.5;
             const p = home ? g.home_win_prob : 1 - g.home_win_prob;
-            return `Model: ${esc(home ? g.home_team : g.away_team)} ${(p * 100).toFixed(0)}% · ${details}`;
+            return `Model: ${esc(home ? g.home_team : g.away_team)} ${(p * 100).toFixed(0)}%`;
         }
 
 
@@ -127,6 +126,7 @@
                             <div class="matchup"><a href="game.html?id=${g.game_id}">${esc(teamName(g.away_team))} @ ${esc(teamName(g.home_team))}</a></div>
                             <div class="small">${formatKickoff(g.kickoff)} · Season ${g.season} · Week ${g.week}</div>
                             <div class="small">${modelLine(g)}</div>
+                            <a class="details-link" href="game.html?id=${g.game_id}">Details</a>
                         </div>
                         ${right}
                         ${msg ? `<p class="message ${msg.ok ? "ok" : "bad"}">${esc(msg.text)}</p>` : ""}
