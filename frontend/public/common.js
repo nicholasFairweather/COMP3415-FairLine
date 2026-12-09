@@ -55,7 +55,8 @@ async function showLoginStatus() {
         box.innerHTML = '<a href="/">Log in</a>';
         return false;
     }
-    const adminLink = me.data.role === "admin" ? '<a href="admin.html">Admin</a> · ' : "";
+    const hasAdminNav = Boolean(document.querySelector('nav a[href="admin.html"]'));
+    const adminLink = me.data.role === "admin" && !hasAdminNav ? '<a href="admin.html">Admin</a> · ' : "";
     box.innerHTML = 'Logged in · ' + adminLink + '<a href="#" id="logout-link">Log out</a>';
     document.getElementById("logout-link").onclick = (event) => {
         event.preventDefault();

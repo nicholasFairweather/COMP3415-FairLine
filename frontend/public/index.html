@@ -1,60 +1,137 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <title>FairLine Auth Test</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FairLine — Sign in</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 
-<body>
-    <h1>FairLine Auth Test</h1>
+<body class="auth-page">
+    <main class="auth-shell">
+        <section class="auth-showcase" aria-label="FairLine overview">
+            <div class="showcase-brand">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M5 17.5V13M12 17.5V7.5M19 17.5V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M3.5 20h17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <span>FairLine</span>
+            </div>
 
-    <input id="email" placeholder="Email">
-    <input id="password" type="password" placeholder="Password">
-    <br><br>
-    <button onclick="signup()">Sign up</button>
-    <button onclick="login()">Login</button>
-    <button onclick="logout()">Logout</button>
-    <button onclick="whoAmI()">Who am I?</button>
+            <div class="showcase-copy">
+                <p class="eyebrow">Smarter sports picks.</p>
+            </div>
 
-    <p id="message"></p>
+            <div class="showcase-footer">
+                <span class="status-dot"></span>
+                Data and picks updated regularly
+            </div>
+        </section>
+
+        <section class="auth-panel">
+            <div class="auth-card">
+                <div class="auth-heading">
+                    <p class="mobile-brand">FairLine</p>
+                    <h2 id="auth-title">Welcome back</h2>
+                    <p id="auth-subtitle">Sign in to continue to your account</p>
+                </div>
+
+                <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                    <button class="auth-tab active" id="login-tab" type="button" role="tab" aria-selected="true" onclick="setMode('login')">Sign in</button>
+                    <button class="auth-tab" id="signup-tab" type="button" role="tab" aria-selected="false" onclick="setMode('signup')">Create account</button>
+                </div>
+
+                <form id="auth-form" onsubmit="submitAuth(event)">
+                    <label for="email">Email address</label>
+                    <div class="field-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M4 6.5h16v11H4z" stroke="currentColor" stroke-width="1.7"/>
+                            <path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+                    </div>
+
+                    <label for="password">Password</label>
+                    <div class="field-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/>
+                            <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" stroke="currentColor" stroke-width="1.7"/>
+                        </svg>
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                        <button class="password-toggle" type="button" aria-label="Show password" onclick="togglePassword()">Show</button>
+                    </div>
+
+                    <button class="auth-submit" id="auth-submit" type="submit">Sign in</button>
+                </form>
+
+                <p id="message" class="auth-message" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+    </main>
 
     <script>
-        function show(text) {
-            document.getElementById("message").textContent = text;
+        let authMode = "login";
+
+        function show(text, isError = true) {
+            const message = document.getElementById("message");
+            message.textContent = text;
+            message.className = "auth-message " + (isError ? "bad" : "ok");
         }
 
-        async function send(url) {
-            const res = await fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    email: document.getElementById("email").value,
-                    password: document.getElementById("password").value,
-                }),
-            });
-            const data = await res.json();
-            if (data.token) {
-                localStorage.setItem("token", data.token);
-                location.href = "games.html";
-            } else {
-                show(data.error);
+        function setMode(mode) {
+            authMode = mode;
+            const isLogin = mode === "login";
+            document.getElementById("login-tab").classList.toggle("active", isLogin);
+            document.getElementById("signup-tab").classList.toggle("active", !isLogin);
+            document.getElementById("login-tab").setAttribute("aria-selected", isLogin);
+            document.getElementById("signup-tab").setAttribute("aria-selected", !isLogin);
+            document.getElementById("auth-title").textContent = isLogin ? "Welcome back" : "Create your account";
+            document.getElementById("auth-subtitle").textContent = isLogin ? "Sign in to continue to your account" : "Start tracking smarter sports picks";
+            document.getElementById("auth-submit").textContent = isLogin ? "Sign in" : "Create account";
+            document.getElementById("password").autocomplete = isLogin ? "current-password" : "new-password";
+            show("");
+        }
+
+        function togglePassword() {
+            const password = document.getElementById("password");
+            const toggle = document.querySelector(".password-toggle");
+            const showing = password.type === "text";
+            password.type = showing ? "password" : "text";
+            toggle.textContent = showing ? "Show" : "Hide";
+            toggle.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        }
+
+        async function submitAuth(event) {
+            event.preventDefault();
+            const submit = document.getElementById("auth-submit");
+            submit.disabled = true;
+            submit.textContent = authMode === "login" ? "Signing in…" : "Creating account…";
+
+            try {
+                const res = await fetch(authMode === "login" ? "/api/auth/login" : "/api/auth/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        email: document.getElementById("email").value,
+                        password: document.getElementById("password").value,
+                    }),
+                });
+                const data = await res.json();
+                if (data.token) {
+                    localStorage.setItem("token", data.token);
+                    location.href = "games.html";
+                } else {
+                    show(data.error || "Something went wrong. Please try again.");
+                }
+            } catch (error) {
+                show("Unable to connect. Please try again.");
+            } finally {
+                submit.disabled = false;
+                submit.textContent = authMode === "login" ? "Sign in" : "Create account";
             }
-        }
-
-        function signup() { send("/api/auth/signup"); }
-        function login() { send("/api/auth/login"); }
-
-        function logout() {
-            localStorage.removeItem("token");
-            show("Logged out.");
-        }
-
-        async function whoAmI() {
-            const res = await fetch("/api/auth/me", {
-                headers: { Authorization: "Bearer " + localStorage.getItem("token") },
-            });
-            const data = await res.json();
-            show(res.ok ? "Logged in as user " + data.userId + " (" + data.role + ")" : data.error);
         }
     </script>
 </body>
